@@ -8,6 +8,7 @@ export default defineSchema({
     title: v.string(),
     slug: v.string(),
     filename: v.string(),
+    folder: v.optional(v.string()),
     sourceStorageId: v.id('_storage'),
     editorStorageId: v.optional(v.id('_storage')),
     published: v.boolean(),

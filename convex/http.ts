@@ -15,7 +15,14 @@ const json = (body: unknown, status: number) => Response.json(body, { status, he
 
 export const upload = httpAction(async (ctx, request) => {
   if (!await ctx.auth.getUserIdentity()) return json({ error: 'Sign in before uploading a note.' }, 401);
-  let filename = new URL(request.url).searchParams.get('filename') ?? '';
+  const params = new URL(request.url).searchParams;
+  const folder = params.get('folder') ?? '';
+  const parts = folder.split('/');
+  if (folder && (folder.length > 1024 || parts.length > 64 ||
+    parts.some(part => !part.trim() || part === '.' || part === '..' || /[\\\u0000-\u001f]/.test(part)))) {
+    return json({ error: 'Choose a folder with a valid relative path.' }, 400);
+  }
+  let filename = params.get('filename') ?? '';
   if (!NOTE_EXTENSIONS.test(filename) || filename.length > 240 || /[/\\\u0000-\u001f]/.test(filename)) {
     return json({ error: 'Choose a .md, .markdown, .mtex, .mathtex or .tex file.' }, 400);
   }
@@ -49,7 +56,7 @@ export const upload = httpAction(async (ctx, request) => {
   }
   const sourceStorageId = await ctx.storage.store(blob);
   try {
-    const id = await ctx.runMutation(internal.notes.create, { sourceStorageId, filename, title: sourceTitle(source, filename) });
+    const id = await ctx.runMutation(internal.notes.create, { sourceStorageId, filename, folder, title: sourceTitle(source, filename) });
     return json({ id }, 201);
   } catch (error) {
     await ctx.storage.delete(sourceStorageId);

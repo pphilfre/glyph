@@ -25,7 +25,7 @@ async function published(ctx: QueryCtx, slug: string) {
 
 // Neither owner IDs nor durable file URLs are exposed in summaries.
 function summary(note: Doc<'notes'>) {
-  return { id: note._id, title: note.title, slug: note.slug, filename: note.filename,
+  return { id: note._id, title: note.title, slug: note.slug, filename: note.filename, folder: note.folder ?? '',
     published: note.published, createdAt: note.createdAt, updatedAt: note.updatedAt };
 }
 
@@ -57,7 +57,7 @@ export const getPublished = query({
 // Only the authenticated upload action can call this, after storing its file.
 // Clerk identity propagates through runMutation; no caller supplies an owner ID.
 export const create = internalMutation({
-  args: { sourceStorageId: v.id('_storage'), title: v.string(), filename: v.string() },
+  args: { sourceStorageId: v.id('_storage'), title: v.string(), filename: v.string(), folder: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const ownerId = await requireOwner(ctx);
     const now = Date.now();

@@ -32,3 +32,15 @@ describe('dashboard upload availability', () => {
     expect(html).toContain('Create note');
   });
 });
+
+it('groups matching filenames under their own folders and links to each note', () => {
+  const notes = ['research/mathematics', 'research/artificial-intelligence'].map((folder, index) => ({
+    folder, filename: 'index.md', id: String(index), title: 'Research index',
+    createdAt: 1, updatedAt: 1, published: false, slug: String(index),
+  })) as Parameters<typeof NotesDashboard>[0]['notes'];
+  const html = renderToStaticMarkup(createElement(NotesDashboard, { notes, loadError: false, showUpload: false }));
+  expect(html).toContain('aria-label="Files"');
+  expect(html).toContain('research/mathematics/index.md');
+  expect(html.match(/href="\/notes\/0"/g)).toHaveLength(2);
+  expect(html.match(/href="\/notes\/1"/g)).toHaveLength(2);
+});
