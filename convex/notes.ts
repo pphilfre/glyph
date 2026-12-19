@@ -103,13 +103,13 @@ export const publishedSource = internalQuery({
 });
 
 export const readOwned = action({
-  args: { id: v.string() },
-  handler: async (ctx, { id }): Promise<{ note: ReturnType<typeof summary>; source: string; blocks?: string } | null> => {
+  args: { id: v.string(), preview: v.optional(v.boolean()) },
+  handler: async (ctx, { id, preview }): Promise<{ note: ReturnType<typeof summary>; source: string; blocks?: string } | null> => {
     const note = await ctx.runQuery(internal.notes.ownedSource, { id });
     if (!note) return null;
     const file = await ctx.storage.get(note.sourceStorageId);
     if (!file) throw new ConvexError('Note file is unavailable.');
-    const editorFile = note.editorStorageId ? await ctx.storage.get(note.editorStorageId) : null;
+    const editorFile = !preview && note.editorStorageId ? await ctx.storage.get(note.editorStorageId) : null;
     return { note: summary(note), source: await file.text(), ...(editorFile ? { blocks: await editorFile.text() } : {}) };
   },
 });

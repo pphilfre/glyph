@@ -1,8 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { FileUp, LoaderCircle, FolderOpen } from 'lucide-react';
-import { MAX_NOTE_BYTES, NOTE_EXTENSIONS } from '@/lib/note-source';
+import { FileUp, FolderOpen } from 'lucide-react';
+import { MAX_NOTE_BYTES, NOTE_EXTENSIONS } from '@/lib/note-limits';
 import { useAuth } from '@clerk/nextjs';
 import { useConvexAuth } from 'convex/react';
 
@@ -22,7 +21,6 @@ async function save(file: File, token: string) {
 }
 
 export function UploadNote({ onBusy }: { onBusy: (busy: boolean) => void }) {
-  const router = useRouter();
   const { getToken } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const input = useRef<HTMLInputElement>(null);
@@ -30,85 +28,81 @@ export function UploadNote({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
 
   async function upload(files: File[]) {
     if (busy || !files.length) return;
-    setStatus('');
-    if (!isAuthenticated) return setError('Sign in to upload notes.');
-    if (!process.env.NEXT_PUBLIC_CONVEX_SITE_URL) return setError('Uploads are not configured yet.');
+    if (!isAuthenticated) return setErrors(['Sign in to upload notes.']);
+    if (!process.env.NEXT_PUBLIC_CONVEX_SITE_URL) return setErrors(['Uploads are not configured.']);
     setBusy(true);
     onBusy(true);
-    setError('');
+    setErrors([]);
+    setProgress({ done: 0, total: files.length });
     const failures: string[] = [];
-    let saved = 0;
-    try {
-      for (const [index, file] of files.entries()) {
-        const path = file.webkitRelativePath || file.name;
-        setStatus(`Uploading ${index + 1} of ${files.length} · ${path}`);
-        if (!NOTE_EXTENSIONS.test(file.name) || !file.size || file.size > MAX_NOTE_BYTES) {
-          failures.push(`${path} — Choose a supported, non-empty note up to 2 MB.`);
-          continue;
-        }
+    const queue = files.values();
+    let done = 0;
+    async function worker() {
+      for (const file of queue) {
         try {
+          if (!NOTE_EXTENSIONS.test(file.name) || !file.size || file.size > MAX_NOTE_BYTES) {
+            throw new Error('Choose a supported, non-empty note up to 2 MB.');
+          }
           const token = await getToken();
           if (!token) throw new Error('Sign in again.');
-          const id = await save(file, token);
-          saved++;
-          if (files.length === 1 && !file.webkitRelativePath) {
-            setStatus('Opening your editor…');
-            router.push(`/notes/${id}/edit`);
-            return;
-          }
+          await save(file, token);
         } catch (err) {
-          failures.push(`${path} — ${err instanceof Error ? err.message : 'Upload failed.'}`);
+          failures.push(`${file.webkitRelativePath || file.name} — ${err instanceof Error ? err.message : 'Upload failed.'}`);
+        } finally {
+          setProgress({ done: ++done, total: files.length });
         }
       }
-      setStatus(`Saved ${saved} of ${files.length} as private drafts.`);
-      setError(failures.join('\n'));
-      if (saved) router.refresh();
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, files.length) }, worker));
+      setStatus(`Saved ${done - failures.length} of ${done} privately`);
+      setErrors(failures);
     } finally {
       setBusy(false);
       onBusy(false);
     }
   }
 
-  return <div className="upload-area">
-    <div className={`upload-drop ${dragging ? 'dragging' : ''} ${busy ? 'busy' : ''}`}
-      onDragEnter={event => { event.preventDefault(); dragDepth.current++; if (!busy) setDragging(true); }}
-      onDragOver={event => event.preventDefault()}
-      onDragLeave={event => { event.preventDefault(); if (--dragDepth.current <= 0) setDragging(false); }}
-      onDrop={event => {
-        event.preventDefault();
+  function pick(event: React.ChangeEvent<HTMLInputElement>) {
+    void upload(Array.from(event.target.files ?? []));
+    event.target.value = '';
+  }
+
+  return <section className="import-panel" aria-label="Upload notes">
+    <div className={`import-row${dragging ? ' dragging' : ''}`} aria-busy={busy}
+      onDragEnter={e => { e.preventDefault(); dragDepth.current++; if (!busy) setDragging(true); }}
+      onDragOver={e => e.preventDefault()}
+      onDragLeave={() => { if (--dragDepth.current <= 0) setDragging(false); }}
+      onDrop={e => {
+        e.preventDefault();
         dragDepth.current = 0;
         setDragging(false);
         if (busy) return;
-        if (Array.from(event.dataTransfer.items).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
-          setError('Use Choose folder to keep all subfolders.');
+        if (Array.from(e.dataTransfer.items).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+          setErrors(['Choose Folder to include subfolders.']);
           return;
         }
-        void upload(Array.from(event.dataTransfer.files));
-      }} aria-busy={busy}>
-      <span className="upload-symbol">{busy ? <LoaderCircle className="spin" size={26} /> : <FileUp size={26} />}</span>
-      <strong>Drop notes here</strong>
-      <span>Markdown, MathTeX or LaTeX, up to 2 MB each</span>
-      <span aria-live="polite">{status}</span>
-      <div className="workspace-actions">
-        <button disabled={busy || !isAuthenticated} className="button primary" onClick={() => input.current?.click()}>{isLoading ? 'Connecting…' : 'Choose files'}</button>
-        <button disabled={busy || !isAuthenticated} className="button" onClick={() => folder.current?.click()}><FolderOpen size={16} />Choose folder</button>
-      </div>
-      <small>Folder uploads keep subfolders. Each upload creates new private drafts.</small>
-      {!isLoading && !isAuthenticated && <p role="alert">Reload the page to reconnect.</p>}
-      <input hidden ref={input} type="file" multiple accept=".md,.markdown,.mtex,.mathtex,.tex" onChange={event => {
-        void upload(Array.from(event.target.files ?? []));
-        event.target.value = '';
-      }} />
-      <input hidden ref={folder} type="file" multiple {...{ webkitdirectory: '' }} onChange={event => {
-        void upload(Array.from(event.target.files ?? []));
-        event.target.value = '';
-      }} />
+        void upload(Array.from(e.dataTransfer.files));
+      }}>
+      {busy ? <>
+        <progress aria-label="Upload progress" max={progress.total} value={progress.done} />
+        <span role="status">Uploading {progress.done} / {progress.total}</span>
+      </> : <>
+        <button disabled={!isAuthenticated} className="button small" onClick={() => input.current?.click()}><FileUp size={15} />Files</button>
+        <button disabled={!isAuthenticated} className="button small" onClick={() => folder.current?.click()}><FolderOpen size={15} />Folder</button>
+        <span role="status">{status || (isLoading ? 'Connecting…' : !isAuthenticated ? 'Reconnect to upload' : 'Drop Markdown, MathTeX or LaTeX files · 2 MB each')}</span>
+      </>}
+      <input hidden ref={input} type="file" multiple accept=".md,.markdown,.mtex,.mathtex,.tex" onChange={pick} />
+      <input hidden ref={folder} type="file" multiple {...{ webkitdirectory: '' }} onChange={pick} />
     </div>
-    {error && <p className="inline-error" role="alert">{error}</p>}
-  </div>;
+    {!!errors.length && <details open={errors.length === 1} className="upload-errors">
+      <summary>Upload issues ({errors.length})</summary><p role="alert">{errors.join('\n')}</p>
+    </details>}
+  </section>;
 }

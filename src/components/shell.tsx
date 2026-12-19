@@ -10,7 +10,7 @@ export function Shell({ children, active, signedIn = false }: { children: React.
       <nav>
         <Link href={signedIn ? '/dashboard?upload=1' : '/sign-in'} className={`rail-link ${active === 'upload' ? 'active' : ''}`} aria-label="Upload notes or folder" title="Upload notes or folder"><Plus size={21} /></Link>
         <Link href="/dashboard" className={`rail-link ${active === 'notes' ? 'active' : ''}`} aria-label="Your notes" title="Your notes"><Files size={20} /></Link>
-        <Link href={active === 'read' ? '#main-content' : '/p/test'} className={`rail-link ${active === 'read' ? 'active' : ''}`} aria-label={active === 'read' ? 'Current note' : 'Read an example'} title={active === 'read' ? 'Current note' : 'Read an example'}><BookOpen size={19} /></Link>
+        {!signedIn && <Link href={active === 'read' ? '#main-content' : '/p/test'} className={`rail-link ${active === 'read' ? 'active' : ''}`} aria-label={active === 'read' ? 'Current note' : 'Read an example'} title={active === 'read' ? 'Current note' : 'Read an example'}><BookOpen size={19} /></Link>}
       </nav>
       <div className="rail-bottom"><Link href="/settings/appearance" className={`rail-link ${active === 'appearance' ? 'active' : ''}`} aria-label="Appearance settings" title="Appearance settings" aria-current={active === 'appearance' ? 'page' : undefined}><Palette size={19} /></Link>{signedIn ? <UserButton /> : <Link href="/sign-in" className="rail-link" aria-label="Sign in" title="Sign in"><LogIn size={19} /></Link>}</div>
     </aside>

@@ -1,12 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BlockNoteEditor, type PartialBlock } from '@blocknote/core';
 import { BlockNoteView } from '@blocknote/mantine';
 import { useAction, useConvexAuth } from 'convex/react';
 import { ConvexError } from 'convex/values';
-import { ArrowLeft, Eye, LoaderCircle, Save } from 'lucide-react';
+import { Eye, LoaderCircle, Save } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { markdownSource, MAX_NOTE_BYTES } from '@/lib/note-source';
 import { exportEditorMarkdown, mapEditorText, protectMath } from '@/lib/editor-markdown';
@@ -63,19 +62,17 @@ export default function NoteEditorClient({ note, source = '', blocks }: NoteEdit
       dirtyRef.current = false; setDirty(false); setStatus('Saved privately');
       if (preview) router.push(`/notes/${result.id}`);
       else if (!note) router.replace(`/notes/${result.id}/edit`);
-      router.refresh();
     } catch (error) { setError(error instanceof ConvexError ? String(error.data) : error instanceof Error ? error.message : 'Your draft could not be saved. Try again.'); }
     finally { saving.current = false; setBusy(''); }
   }
 
   return <>
-    <header className="topbar editor-topbar"><Link className="back-link" href="/dashboard"><ArrowLeft size={16} />Your notes</Link><span className="subtle">Private draft</span></header>
     <main id="main-content" className="editor-workspace">
-      <div className="editor-heading"><div><h1>{note ? 'Edit your note' : 'Create a note'}</h1><p>Start with a title. Type / to add headings, lists and more.</p></div><div className="editor-actions"><button className="button" disabled={!!busy || !isAuthenticated || (!!note && !dirty)} onClick={() => void save(false)}>{busy === 'save' ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />}Save draft</button><button className="button primary" disabled={!!busy || !isAuthenticated} onClick={() => void save(true)}>{busy === 'preview' ? <LoaderCircle size={16} className="spin" /> : <Eye size={16} />}Save & preview</button></div></div>
-      <div className="editor-save-status" role="status">{busy ? 'Saving your draft…' : dirty ? 'Unsaved changes' : status}<span>Choose your public URL after previewing.</span></div>
+      <div className="editor-heading"><div><h1>{note ? 'Edit your note' : 'Create a note'}</h1></div><div className="editor-actions"><button className="button" disabled={!!busy || !isAuthenticated || (!!note && !dirty)} onClick={() => void save(false)}>{busy === 'save' ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />}Save draft</button><button className="button primary" disabled={!!busy || !isAuthenticated} onClick={() => void save(true)}>{busy === 'preview' ? <LoaderCircle size={16} className="spin" /> : <Eye size={16} />}Save & preview</button></div></div>
+      <div className="editor-save-status" role="status">{busy ? 'Saving your draft…' : dirty ? 'Unsaved changes' : status}</div>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {!isAuthenticated && <p className="editor-import-notice" role="status">{isLoading ? 'Connecting to your workspace…' : 'Your sign-in could not be verified. Copy any unsaved changes before reloading to reconnect.'}</p>}
-      {source && !blocks && <p className="editor-import-notice">Your file is ready to edit. Check equations and formatting in the preview before publishing. Maths stays in $…$ or $$…$$ notation while you write.</p>}
+      {source && !blocks && <p className="editor-import-notice">Check equations and formatting in preview before publishing.</p>}
       <div className="note-editor-surface"><BlockNoteView editor={editor} theme={{ colors: { editor: { text: "var(--ink)", background: "var(--raised)" }, menu: { text: "var(--ink)", background: "var(--raised)" }, tooltip: { text: "var(--ink)", background: "var(--surface)" }, hovered: { text: "var(--ink)", background: "var(--hover)" }, selected: { text: "var(--on-accent)", background: "var(--accent)" }, disabled: { text: "var(--muted)", background: "var(--surface)" }, border: "var(--line)", shadow: "var(--shadow-color)", sideMenu: "var(--muted)", highlights: { gray: { text: "var(--muted)", background: "var(--surface)" }, brown: { text: "var(--accent)", background: "var(--accent-soft)" }, red: { text: "var(--danger)", background: "var(--danger-soft)" }, orange: { text: "var(--warning)", background: "var(--warning-soft)" }, yellow: { text: "var(--warning)", background: "var(--warning-soft)" }, green: { text: "var(--success)", background: "var(--success-soft)" }, blue: { text: "var(--info)", background: "var(--info-soft)" }, purple: { text: "var(--violet)", background: "var(--violet-soft)" }, pink: { text: "var(--danger)", background: "var(--danger-soft)" } } } }} editable={!busy} onChange={() => { dirtyRef.current = true; setDirty(true); }} /></div>
     </main>
   </>;

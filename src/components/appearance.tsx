@@ -5,8 +5,8 @@ import { useAppearance } from './theme-provider';
 export function Appearance() {
   const { theme, choose, status, retry } = useAppearance();
   return <main id="main-content" className="workspace appearance-workspace">
-    <p className="settings-label">Settings / Appearance</p>
-    <div className="workspace-heading"><div><h1>Make room for your thoughts.</h1></div></div>
+    <p className="settings-label">Settings</p>
+    <div className="workspace-heading"><div><h1>Appearance</h1></div></div>
     <fieldset className="appearance-options">
       <div className="theme-grid">{themes.map(option => <label className="theme-option" key={option.id}>
         <input type="radio" name="appearance" value={option.id} checked={theme === option.id} onChange={() => choose(option.id)} />

@@ -258,31 +258,3 @@ button { color: inherit; }
   .note-editor-surface { padding: 24px 0; }
   .note-editor-surface .bn-editor { padding-inline: 30px 16px; }
 }
-
-.workspace.library:has(.file-tree) { width: min(100% - 64px, 1180px); display: grid; grid-template-columns: minmax(210px, 25%) minmax(0, 1fr); gap: 4%; }
-.file-tree { position: sticky; top: 24px; align-self: start; max-height: calc(100dvh - 48px); overflow: auto; border-right: 1px solid var(--line); padding-right: 14px; font-size: 13px; }
-.file-tree summary, .file-tree a { cursor: pointer; padding: 7px 6px; border-radius: 5px; overflow-wrap: anywhere; }
-.file-tree summary svg { margin-right: 6px; vertical-align: middle; }
-.file-tree > details > summary { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
-.file-tree a { display: flex; gap: 7px; align-items: center; color: var(--muted); }
-.file-tree a svg { flex: none; }
-.file-tree a:hover, .file-tree summary:hover { background: var(--surface); color: var(--ink); }
-.tree-children { border-left: 1px solid var(--line); margin-left: 10px; padding-left: 8px; }
-.upload-drop .workspace-actions { justify-content: center; }
-.upload-area .inline-error { white-space: pre-line; overflow-wrap: anywhere; }
-@media (max-width: 1020px) {
-  .library .workspace-heading { align-items: flex-start; flex-direction: column; }
-}
-@media (max-width: 800px) {
-  .workspace.library:has(.file-tree) { display: flex; flex-direction: column; width: calc(100% - 36px); gap: 24px; }
-  .file-tree { position: static; width: 100%; max-height: 26dvh; border-right: none; border-bottom: 1px solid var(--line); }
-}
-.file-tree > details > summary { position: sticky; top: 0; background: var(--page); }
-.library .note-row:hover { background: var(--surface); }
-.library .search { min-width: 0; }
-.library .search input { min-width: 0; }
-@media (max-width: 470px) {
-  .library .workspace-actions, .library .workspace-actions .button { width: 100%; justify-content: center; }
-  .library .workspace-heading { align-items: stretch; }
-  .library .list-toolbar { flex-wrap: wrap; gap: 8px; }
-}

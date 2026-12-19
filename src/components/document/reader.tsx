@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import type { RenderedNote } from '@/lib/note-types';
 import { CodeTools, ShareButton, TableOfContents } from './reader-tools';
 
 export function Reader({ document, slug, preview = false, example = false, actions }: { document: RenderedNote; slug?: string; preview?: boolean; example?: boolean; actions?: React.ReactNode }) {
   return <>
-    <header className="topbar reader-topbar">{preview ? <Link href="/dashboard" className="back-link"><ArrowLeft size={16} />Your notes</Link> : <Link href="/" className="wordmark">Glyph</Link>}<div className="topbar-actions">{example && <span className="subtle example-label">Example note</span>}{preview ? <span className="subtle">Preview</span> : slug && <ShareButton path={`/p/${slug}`} />}</div></header>
+    {!preview && <header className="topbar reader-topbar"><Link href="/" className="wordmark">Glyph</Link><div className="topbar-actions">{example && <span className="subtle example-label">Example note</span>}{slug && <ShareButton path={`/p/${slug}`} />}</div></header>}
     {actions}
     <main id="main-content" className="reader-layout">
       <TableOfContents headings={document.headings} />
